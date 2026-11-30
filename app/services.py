@@ -12,6 +12,7 @@ from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from .config import Settings
+from .legacy_crypto import generate_rsa_keypair, legacy_fingerprint, rsa_sign_receipt
 from .models import Account, ApprovalRequest, AuditEvent, Beneficiary, Customer, Payee, Transaction, utcnow
 
 ACCOUNT_NUMBER_RE = re.compile(r"^\d{10}$")
@@ -58,6 +59,15 @@ def _clean(text: str, limit: int = MAX_DESC) -> str:
 
 def _ref() -> str:
     return "TX" + secrets.token_hex(7).upper()
+
+
+_RECEIPT_KEY = generate_rsa_keypair(1024)  # DEMO: weak, quantum-vulnerable RSA key
+
+
+def sign_receipt(reference: str) -> tuple[str, str]:
+    """Return (md5 fingerprint, hex RSA/SHA-1 signature) for a transfer reference."""
+    data = reference.encode()
+    return legacy_fingerprint(data), rsa_sign_receipt(_RECEIPT_KEY, data).hex()
 
 
 # --------------------------------------------------------------------------- audit
