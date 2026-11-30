@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Beneficiaries - {{ bank_name }}{% endblock %}
+{% block content %}
+<h1>Beneficiaries</h1>
+<p class="muted">Money can only be sent to other customers' accounts that you have saved here.</p>
+
+<form method="post" action="/beneficiaries" class="card form">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <label>Name <input name="name" required maxlength="80"></label>
+  <label>Account number (10 digits) <input name="account_number" required maxlength="12" inputmode="numeric" pattern="[0-9]{10}"></label>
+  <button class="btn primary" type="submit">Add beneficiary</button>
+</form>
+
+<div class="card">
+<table>
+  <thead><tr><th>Name</th><th>Account</th><th></th></tr></thead>
+  <tbody>
+  {% for b in beneficiaries %}
+    <tr><td>{{ b.name }}</td><td class="mono">{{ b.account_number }}</td>
+      <td class="num"><form method="post" action="/beneficiaries/{{ b.id }}/delete" class="inline">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="link danger" type="submit">Remove</button></form></td></tr>
+  {% else %}<tr><td colspan="3" class="muted">No beneficiaries yet.</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

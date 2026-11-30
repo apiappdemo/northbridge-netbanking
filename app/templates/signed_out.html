@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Signed out - {{ bank_name }}{% endblock %}
+{% block shell %}
+<main class="auth">
+  <div class="card auth-card">
+    <h1>You have been signed out</h1>
+    <p class="muted">Your banking session has ended.</p>
+    <a class="btn primary block" href="/login">Sign in again</a>
+    {% if verify_logout_url %}
+    <p class="small"><a href="{{ verify_logout_url }}">Also sign out of IBM Verify</a></p>
+    {% endif %}
+  </div>
+</main>
+{% endblock %}

@@ -1,0 +1,205 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: demo-reset-sa
+  namespace: netbanking-new
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: demo-reset-role
+  namespace: netbanking-new
+rules:
+  - apiGroups: [""]
+    resources: ["pods", "pods/exec"]
+    verbs: ["get", "list", "create"]
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: demo-reset-rb
+  namespace: netbanking-new
+subjects:
+  - kind: ServiceAccount
+    name: demo-reset-sa
+    namespace: netbanking-new
+roleRef:
+  kind: Role
+  name: demo-reset-role
+  apiGroup: rbac.authorization.k8s.io
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: demo-reset-server
+  namespace: netbanking-new
+data:
+  server.py: |
+    import os
+    import subprocess
+    import json
+    from http.server import HTTPServer, BaseHTTPRequestHandler
+
+    PORT = 8080
+    NAMESPACE = os.environ.get("NB_NAMESPACE", "netbanking-new")
+    DEPLOYMENT = os.environ.get("NB_DEPLOYMENT", "netbanking-new")
+    USERS = os.environ.get("NB_LIMIT_USERS", "anand.awasthi bob alice snehal john")
+    CHECKING_C = os.environ.get("NB_CHECKING_CENTS", "250000")
+    SAVINGS_C = os.environ.get("NB_SAVINGS_CENTS", "1000000")
+    LIMIT_C = os.environ.get("NB_LIMIT_CENTS", "100000")
+    AUDIT_CHANNEL = os.environ.get("NB_AUDIT_CHANNEL", "agent_governed")
+
+    class ResetServer(BaseHTTPRequestHandler):
+        def do_GET(self):
+            if self.path == "/reset":
+                try:
+                    py_script = """import os, sqlite3
+    c = sqlite3.connect("/data/netbanking_new.db")
+    ck, sv, lm = int(os.environ["CK"]), int(os.environ["SV"]), int(os.environ["LM"])
+    users = os.environ["USERS"].split()
+    c.execute("DELETE FROM transactions WHERE kind != 'OPENING'")
+    c.execute("UPDATE accounts SET balance_cents = ? WHERE type = 'CHECKING'", (ck,))
+    c.execute("UPDATE accounts SET balance_cents = ? WHERE type = 'SAVINGS'", (sv,))
+    c.execute("UPDATE transactions SET amount_cents = ?, balance_after_cents = ? WHERE kind = 'OPENING' AND account_id IN (SELECT id FROM accounts WHERE type = 'CHECKING')", (ck, ck))
+    c.execute("UPDATE transactions SET amount_cents = ?, balance_after_cents = ? WHERE kind = 'OPENING' AND account_id IN (SELECT id FROM accounts WHERE type = 'SAVINGS')", (sv, sv))
+    c.execute("UPDATE customers SET daily_limit_cents = NULL")
+    for u in users:
+        c.execute("UPDATE customers SET daily_limit_cents = ? WHERE username = ?", (lm, u))
+    c.execute("DELETE FROM audit_events WHERE channel = ?", (os.environ["AUDIT_CHANNEL"],))
+    try:
+        c.execute("DELETE FROM approval_requests")
+    except Exception:
+        pass
+    c.commit()
+    print("Reset complete")
+    """
+                    cmd = [
+                        "oc", "-n", NAMESPACE, "exec", f"deploy/{DEPLOYMENT}", "--",
+                        "env", f"USERS={USERS}", f"CK={CHECKING_C}", f"SV={SAVINGS_C}", f"LM={LIMIT_C}", f"AUDIT_CHANNEL={AUDIT_CHANNEL}",
+                        "python3", "-c", py_script
+                    ]
+                    result = subprocess.run(cmd, capture_output=True, text=True, check=True)
+                    
+                    self.send_response(200)
+                    self.send_header("Content-Type", "application/json")
+                    self.end_headers()
+                    response = {
+                        "status": "success",
+                        "message": "Demo reset complete.",
+                        "output": result.stdout.strip()
+                    }
+                    self.wfile.write(json.dumps(response).encode("utf-8"))
+                except subprocess.CalledProcessError as e:
+                    self.send_response(500)
+                    self.send_header("Content-Type", "application/json")
+                    self.end_headers()
+                    response = {
+                        "status": "error",
+                        "message": f"Command failed: {e}",
+                        "stderr": e.stderr
+                    }
+                    self.wfile.write(json.dumps(response).encode("utf-8"))
+                except Exception as e:
+                    self.send_response(500)
+                    self.send_header("Content-Type", "application/json")
+                    self.end_headers()
+                    response = {
+                        "status": "error",
+                        "message": str(e)
+                    }
+                    self.wfile.write(json.dumps(response).encode("utf-8"))
+            else:
+                self.send_response(404)
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                self.wfile.write(json.dumps({"error": "Not Found. Use GET /reset"}).encode("utf-8"))
+
+    def run():
+        print("Starting reset server on port 8080...")
+        server = HTTPServer(("", 8080), ResetServer)
+        server.serve_forever()
+
+    if __name__ == "__main__":
+        run()
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: demo-reset-api
+  namespace: netbanking-new
+  labels:
+    app: demo-reset-api
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: demo-reset-api
+  template:
+    metadata:
+      labels:
+        app: demo-reset-api
+    spec:
+      serviceAccountName: demo-reset-sa
+      containers:
+        - name: reset-api
+          image: quay.io/openshift/origin-cli:latest
+          command: ["python3", "/app/server.py"]
+          ports:
+            - containerPort: 8080
+          volumeMounts:
+            - name: code
+              mountPath: /app
+          env:
+            - name: NB_NAMESPACE
+              value: "netbanking-new"
+            - name: NB_DEPLOYMENT
+              value: "netbanking-new"
+            - name: NB_LIMIT_USERS
+              value: "anand.awasthi bob alice snehal john"
+            - name: NB_CHECKING_CENTS
+              value: "250000"
+            - name: NB_SAVINGS_CENTS
+              value: "1000000"
+            - name: NB_LIMIT_CENTS
+              value: "100000"
+            - name: NB_AUDIT_CHANNEL
+              value: "agent_governed"
+      volumes:
+        - name: code
+          configMap:
+            name: demo-reset-server
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: demo-reset-api
+  namespace: netbanking-new
+  labels:
+    app: demo-reset-api
+spec:
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080
+  selector:
+    app: demo-reset-api
+---
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: demo-reset-api
+  namespace: netbanking-new
+  labels:
+    app: demo-reset-api
+spec:
+  to:
+    kind: Service
+    name: demo-reset-api
+  port:
+    targetPort: http
+  tls:
+    termination: edge
+    insecureEdgeTerminationPolicy: Redirect

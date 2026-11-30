@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Transfer - {{ bank_name }}{% endblock %}
+{% block content %}
+<h1>Transfer money</h1>
+<p class="muted">External transfers today: {{ used|money }} of {{ limit|money }} daily limit.</p>
+<form method="post" action="/transfer" class="card form">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <label>From account
+    <select name="from_account" required>
+      {% for a in accounts %}
+        <option value="{{ a.id }}" {{ 'selected' if form.from_account == a.id }}>{{ a.name }} ({{ a.number }}) - {{ a.balance_cents|money(a.currency) }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>To
+    <select name="to_number" required>
+      <option value="">Select destination</option>
+      <optgroup label="My accounts">
+        {% for a in accounts %}<option value="{{ a.number }}" {{ 'selected' if form.to_number == a.number }}>{{ a.name }} ({{ a.number }})</option>{% endfor %}
+      </optgroup>
+      <optgroup label="Beneficiaries">
+        {% for b in beneficiaries %}<option value="{{ b.account_number }}" {{ 'selected' if form.to_number == b.account_number }}>{{ b.name }} ({{ b.account_number }})</option>{% endfor %}
+      </optgroup>
+    </select>
+  </label>
+  <label>Amount
+    <input name="amount" inputmode="decimal" required placeholder="0.00" value="{{ form.amount or '' }}" autocomplete="off">
+  </label>
+  <label>Note (optional)
+    <input name="description" maxlength="140" value="{{ form.description or '' }}">
+  </label>
+  <button class="btn primary" type="submit">Send</button>
+  <span class="muted small">Need a new recipient? <a href="/beneficiaries">Add a beneficiary</a>.</span>
+</form>
+{% endblock %}

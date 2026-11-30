@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Admin - {{ bank_name }}{% endblock %}
+{% block content %}
+<h1>Administration &amp; Governance Center</h1>
+<div class="grid">
+  <div class="card stat"><span class="muted">Customers</span><strong>{{ overview.customers }}</strong></div>
+  <div class="card stat"><span class="muted">Accounts</span><strong>{{ overview.accounts }}</strong></div>
+  <div class="card stat"><span class="muted">Transactions</span><strong>{{ overview.transactions }}</strong></div>
+  <div class="card stat"><span class="muted">Total deposits</span><strong>{{ overview.deposits_cents|money }}</strong></div>
+</div>
+
+<h2>Customers</h2>
+<div class="card">
+<table>
+  <thead><tr><th>Username</th><th>Name</th><th>Email</th><th>Last sign-in</th></tr></thead>
+  <tbody>
+  {% for c in overview.customer_rows %}
+    <tr><td class="mono">{{ c.username }}</td><td>{{ c.display_name }}</td><td>{{ c.email }}</td><td>{{ c.last_login_at|dt }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+
+<h2>Governed Audit Log (latest 100)</h2>
+<div class="card">
+<table>
+  <thead><tr><th>When</th><th>Actor / Agent</th><th>Delegated User</th><th>Event</th><th>Governance Status</th><th>Detail</th></tr></thead>
+  <tbody>
+  {% for e in events %}
+    <tr>
+      <td>{{ e.created_at|dt }}</td>
+      <td class="mono small">{{ e.agent_id or e.actor }}</td>
+      <td>{{ e.delegated_user or '-' }}</td>
+      <td><strong>{{ e.action }}</strong></td>
+      <td>
+        {% if e.governance_status %}
+          <span class="tag {{ 'denied' if 'DENIED' in e.governance_status else 'gov' }}">{{ e.governance_status }}</span>
+        {% else %}
+          -
+        {% endif %}
+      </td>
+      <td class="small">{{ e.detail }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

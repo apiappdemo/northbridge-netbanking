@@ -1,0 +1,12 @@
+spec_version: v1
+kind: connection
+app_id: netbanking_api_new
+environments:
+  draft:
+    security_scheme: api_key_auth
+    type: team
+    server_url: https://netbanking-netbanking-new.automation-18fdda76ef7730b16bdb4cb5e693c1eb-0000.us-south.containers.appdomain.cloud
+  live:
+    security_scheme: api_key_auth
+    type: team
+    server_url: https://netbanking-netbanking-new.automation-18fdda76ef7730b16bdb4cb5e693c1eb-0000.us-south.containers.appdomain.cloud

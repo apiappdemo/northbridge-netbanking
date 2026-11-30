@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Accounts - {{ bank_name }}{% endblock %}
+{% block content %}
+<h1>Welcome, {{ user.display_name }}</h1>
+<div class="grid">
+  <div class="card stat"><span class="muted">Total balance</span><strong>{{ total|money }}</strong></div>
+  <div class="card stat"><span class="muted">Sent today (external)</span><strong>{{ used|money }}</strong>
+    <span class="muted small">of {{ limit|money }} daily limit</span></div>
+</div>
+
+<h2>Your accounts</h2>
+<div class="grid">
+{% for a in accounts %}
+  <a class="card account" href="/accounts/{{ a.id }}">
+    <span class="tag">{{ a.type|title }}</span>
+    <h3>{{ a.name }}</h3>
+    <div class="mono muted">{{ a.number }}</div>
+    <strong class="big">{{ a.balance_cents|money(a.currency) }}</strong>
+  </a>
+{% endfor %}
+</div>
+
+<h2>Recent activity</h2>
+<div class="card">
+<table>
+  <thead><tr><th>Date</th><th>Description</th><th>Type</th><th class="num">Amount</th></tr></thead>
+  <tbody>
+  {% for t in recent %}
+    <tr><td>{{ t.created_at|dt }}</td><td>{{ t.description }}<div class="muted small">{{ t.counterparty }}</div></td>
+      <td>{{ t.kind|kind }}</td>
+      <td class="num {{ 'neg' if t.amount_cents < 0 else 'pos' }}">{{ t.amount_cents|money }}</td></tr>
+  {% else %}
+    <tr><td colspan="4" class="muted">No transactions yet.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

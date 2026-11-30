@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Agent - {{ bank_name }}{% endblock %}
+{% block content %}
+<h1>Northbridge Agent <span class="tag gov">Governed Edition</span></h1>
+<p class="muted">AI agent powered by watsonx Orchestrate, governed at runtime by IBM Agent Identity and HashiCorp Vault 2.2.</p>
+{% if not configured %}
+  <div class="flash error">The agent is not configured on this deployment.</div>
+{% else %}
+<div class="card chat" id="chat" data-csrf="{{ csrf_token }}">
+  <div class="msgs" id="msgs" aria-live="polite">
+    <div class="msg bot">Hi {{ user.display_name }}, how can I help you today? Your session is authenticated and governed.</div>
+  </div>
+  <form id="chatform" class="row" autocomplete="off">
+    <input id="chatinput" name="message" maxlength="1500" placeholder="e.g. What is my checking balance?" required>
+    <button class="btn primary" type="submit" id="chatsend">Send</button>
+    <button class="btn" type="button" id="chatreset">New conversation</button>
+  </form>
+</div>
+<script src="/static/assistant.js"></script>
+{% endif %}
+{% endblock %}

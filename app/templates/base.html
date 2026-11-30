@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ bank_name }}{% endblock %}</title>
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+{% block shell %}
+<header class="topbar">
+  <a class="brand" href="/dashboard">{{ bank_name }}</a>
+  <nav>
+    <a href="/dashboard">Accounts</a>
+    <a href="/transfer">Transfer</a>
+    <a href="/bills">Pay bills</a>
+    <a href="/beneficiaries">Beneficiaries</a>
+    <a href="/assistant">Agent <span class="tag gov">Governed</span></a>
+    <a href="/hitl">HITL <span class="tag gov">Approve</span></a>
+    <a href="/activity">Activity</a>
+    {% if is_admin %}<a href="/admin">Admin</a>{% endif %}
+  </nav>
+  <div class="who">
+    <a href="/profile">{{ user.display_name }}</a>
+    <form method="post" action="/logout" class="inline">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button class="link" type="submit">Sign out</button>
+    </form>
+  </div>
+</header>
+<main class="container">
+  {% if flash %}<div class="flash {{ flash.level }}" role="status">{{ flash.message }}</div>{% endif %}
+  {% block content %}{% endblock %}
+</main>
+{% endblock %}
+<footer class="foot">{{ bank_name }} &middot; Governed by IBM Agent Identity &amp; Vault 2.2 &middot; demonstration application &middot; no real money</footer>
+</body>
+</html>

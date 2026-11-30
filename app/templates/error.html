@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Error {{ code }} - {{ bank_name }}{% endblock %}
+{% block shell %}
+<main class="auth">
+  <div class="card auth-card">
+    <h1>{{ code }}</h1>
+    <p>{{ message }}</p>
+    <a class="btn block" href="/">Back to home</a>
+  </div>
+</main>
+{% endblock %}

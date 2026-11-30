@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Activity - {{ bank_name }}{% endblock %}
+{% block content %}
+<h1>Account activity</h1>
+<p class="muted">Security-relevant events and agentic governance decisions on your profile.</p>
+<div class="card activity-wrap">
+<table class="activity">
+  <thead><tr><th>When</th><th>Event</th><th>Channel</th><th>Acting Agent / Delegator</th><th>Governance Status</th><th>Detail</th></tr></thead>
+  <tbody>
+  {% for e in events %}
+    <tr>
+      <td>{{ e.created_at|dt }}</td>
+      <td><strong>{{ e.action }}</strong></td>
+      <td><span class="tag {{ 'gov' if 'agent' in e.channel else '' }}">{{ e.channel }}</span></td>
+      <td>
+        {% if e.agent_id %}
+          <div class="mono small">{{ e.agent_id }}</div>
+          <div class="muted small">for: {{ e.delegated_user or e.actor }}</div>
+        {% else %}
+          {{ e.actor }}
+        {% endif %}
+      </td>
+      <td>
+        {% if e.governance_status %}
+          <span class="tag {{ 'denied' if 'DENIED' in e.governance_status else 'gov' }}">{{ e.governance_status }}</span>
+        {% else %}
+          -
+        {% endif %}
+      </td>
+      <td class="small">{{ e.detail }}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="6" class="muted">No events.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

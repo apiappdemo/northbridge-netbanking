@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Approvals (HITL) - {{ bank_name }}{% endblock %}
+{% block content %}
+<h1>Human approval <span class="tag gov">Human in the loop</span></h1>
+<p class="muted">
+  When your AI agent tries to move more than <strong>{{ threshold }}</strong>, the transfer pauses until you approve it here.
+  In production this would be a push or text message to your phone. The agent waits about {{ wait_seconds }} seconds.
+  Tip: keep this page open in a separate window while you chat with the agent.
+</p>
+<div id="hitl" data-csrf="{{ csrf_token }}">
+  <div id="hitl-flash" class="flash" role="status" hidden></div>
+  <h2>Pending requests</h2>
+  <div id="pending" aria-live="polite"><div class="card muted">Loading...</div></div>
+  <h2>Recent decisions</h2>
+  <div class="card">
+    <table>
+      <thead><tr><th>#</th><th>Time</th><th>Agent</th><th>Transfer</th><th>Status</th></tr></thead>
+      <tbody id="recent"><tr><td colspan="5" class="muted">Loading...</td></tr></tbody>
+    </table>
+  </div>
+</div>
+<script src="/static/hitl.js"></script>
+{% endblock %}

@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Receipt - {{ bank_name }}{% endblock %}
+{% block content %}
+<div class="card receipt">
+  <h1>{{ r.title }} successful</h1>
+  <dl>
+    <dt>Amount</dt><dd class="big">{{ r.amount_cents|money(r.currency) }}</dd>
+    <dt>From account</dt><dd class="mono">{{ r.from }}</dd>
+    <dt>To</dt><dd>{{ r.to }}</dd>
+    <dt>Reference</dt><dd class="mono">{{ r.reference }}</dd>
+    <dt>Date</dt><dd>{{ r.at }}</dd>
+  </dl>
+  <a class="btn primary" href="/dashboard">Back to accounts</a>
+</div>
+{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Sign in - {{ bank_name }}{% endblock %}
+{% block shell %}
+<main class="auth">
+  <div class="card auth-card">
+    <h1>{{ bank_name }}</h1>
+    <p class="muted">Governed online banking with IBM Agent Identity &amp; Vault 2.2</p>
+    {% if flash %}<div class="flash {{ flash.level }}">{{ flash.message }}</div>{% endif %}
+    {% if configured %}
+      <a class="btn primary block" href="/auth/login">Sign in with IBM Verify</a>
+      <p class="muted small">You will be redirected to IBM Verify to authenticate with your directory credentials.</p>
+    {% else %}
+      <div class="flash error">Single sign-on is not configured. Set <code>OIDC_CLIENT_ID</code> and
+        <code>OIDC_CLIENT_SECRET</code>, with redirect URI <code>{{ redirect_uri }}</code> registered in Verify.</div>
+    {% endif %}
+  </div>
+</main>
+{% endblock %}
